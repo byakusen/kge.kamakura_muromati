@@ -854,6 +854,16 @@ setTimeout(function(){ document.documentElement.classList.remove('fwait'); }, 30
   .fq .sboard .fq-v{flex:0 0 auto;aspect-ratio:3/2}
 }
 </style>
+<!-- 問題のらんの形：1だんめ＝「問題」(1)(2)…と○の数、2だんめ＝問題文の帯（19で追加） -->
+<style id="qhead-css">
+.qhead{flex-wrap:wrap;gap:.5rem .6rem;border-radius:var(--r);padding:.5rem .8rem}
+.qhead p{order:9;flex:1 0 100%;font-size:1.6rem;line-height:1.35;background:#E8F1FA;border-left:.47rem solid var(--accent);
+  border-radius:.45rem;padding:.35rem .3rem .35rem .95rem;align-content:center}
+@media (max-width:600px){
+  .qhead{padding:.45rem .6rem;gap:.4rem .5rem}
+  .qhead p{flex:1 0 100%;font-size:1.25rem;padding:.3rem .5rem .3rem .7rem}
+}
+</style>
 </head>
 <body>
 
@@ -4398,11 +4408,25 @@ window.NoShift = (function(){
     let m = 0;
     list.forEach(s=>{
       if(html) elm.innerHTML = s; else elm.textContent = s;
+      fitPrompt(elm);
       m = Math.max(m, elm.getBoundingClientRect().height);
     });
     elm.innerHTML = keep;
+    fitPrompt(elm);
     return m;
   }
+  /* 長い問題文は、1行に入るところまで字を小さくする（1.15rem まで。スマホでは折り返す） */
+  function fitPrompt(p){
+    if(!p.matches('.qhead p') || !p.clientWidth) return;
+    p.style.fontSize = '';
+    if(matchMedia('(max-width:600px)').matches) return;
+    const cs = getComputedStyle(p), g = document.createRange(), box = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    p.style.whiteSpace = 'nowrap'; g.selectNodeContents(p);
+    const w = g.getBoundingClientRect().width;
+    p.style.whiteSpace = '';
+    if(w > box) p.style.fontSize = Math.max(1.15, 1.6 * box / w * .99).toFixed(3) + 'rem';
+  }
+  document.querySelectorAll('.qhead p').forEach(p=>new MutationObserver(()=>fitPrompt(p)).observe(p, { childList:true, characterData:true, subtree:true }));
   function promptsOf(T){
     const a = [];
     (T.parts || []).forEach(P=>{
